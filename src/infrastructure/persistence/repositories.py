@@ -40,7 +40,10 @@ class SQLAlchemyAdRepository(AdRepository):
         self,
         ad_id: int,
     ) -> Ad | None:
-        raise NotImplementedError
+        ad = await self._session.get(AdModel, ad_id)
+        if not ad:
+            return None
+        return _to_entity(model=ad)
 
     async def list(
         self,
@@ -71,7 +74,19 @@ class SQLAlchemyAdRepository(AdRepository):
         self,
         ad: Ad,
     ) -> None:
-        raise NotImplementedError
+        curr_ad = await self.get_by_id(ad_id=ad.id)
+        if not curr_ad:
+            return None
+        curr_ad.user_id = ad.user_id
+        curr_ad.title = ad.title
+        curr_ad.description = ad.description
+        curr_ad.price = ad.price
+        curr_ad.category = ad.category
+        curr_ad.city = ad.city
+        curr_ad.status = ad.status
+        curr_ad.views = ad.views
+        curr_ad.created_at = ad.created_at
+        curr_ad.updated_at = ad.updated_at
 
 
 def _to_entity(model: AdModel) -> Ad:
