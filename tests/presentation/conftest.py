@@ -18,10 +18,23 @@ from tests.conftest import FakeUnitOfWork, FakeUserProfileService
 JWT_SECRET = "test-secret-key-that-is-long-enough"
 JWT_ALGORITHM = "HS256"
 
+# _test_settings = Settings(
+#     database_url="postgresql+asyncpg://fake:fake@localhost/fake",
+#     jwt_secret=JWT_SECRET,
+#     jwt_algorithm=JWT_ALGORITHM,
+#     kafka_bootstrap_servers="localhost:9092",
+#     kafka_topic_ads="ads",
+# )
 _test_settings = Settings(
-    database_url="postgresql+asyncpg://fake:fake@localhost/fake",
+    postgres_host="localhost",
+    postgres_database_name="fake",
+    postgres_password="fake",
+    postgres_port=5432,
+    postgres_username="fake",
     jwt_secret=JWT_SECRET,
-    jwt_algorithm=JWT_ALGORITHM,
+    jwt_algorithm="HS256",
+    jwt_expire_hours=24,
+    jwt_refresh_expire_days=30,
     kafka_bootstrap_servers="localhost:9092",
     kafka_topic_ads="ads",
 )
