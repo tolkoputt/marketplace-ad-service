@@ -3,6 +3,10 @@
 set -e
 
 uv run alembic upgrade head
-uv run python -m bin.api
-uv run python -m bin.outbox
-uv run python -m bin.seed
+
+uv run python -m bin.api &
+PID_api=$!
+uv run python -m bin.outbox &
+PID_outbox=$!
+
+wait $PID_api $PID_outbox
