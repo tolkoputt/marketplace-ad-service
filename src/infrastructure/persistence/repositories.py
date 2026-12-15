@@ -1,6 +1,6 @@
 from typing import List
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.application.ports.repositories import AdRepository
@@ -74,19 +74,22 @@ class SQLAlchemyAdRepository(AdRepository):
         self,
         ad: Ad,
     ) -> None:
-        curr_ad = await self.get_by_id(ad_id=ad.id)
-        if not curr_ad:
-            return None
-        curr_ad.user_id = ad.user_id
-        curr_ad.title = ad.title
-        curr_ad.description = ad.description
-        curr_ad.price = ad.price
-        curr_ad.category = ad.category
-        curr_ad.city = ad.city
-        curr_ad.status = ad.status
-        curr_ad.views = ad.views
-        curr_ad.created_at = ad.created_at
-        curr_ad.updated_at = ad.updated_at
+        await self._session.execute(
+            update(AdModel)
+            .where(AdModel.id == ad.id)
+            .values(
+                user_id=ad.user_id,
+                title=ad.title,
+                description=ad.description,
+                price=ad.price,
+                category=ad.category,
+                city=ad.city,
+                status=ad.status,
+                views=ad.views,
+                created_at=ad.created_at,
+                updated_at=ad.updated_at,
+            )
+        )
 
 
 def _to_entity(model: AdModel) -> Ad:
