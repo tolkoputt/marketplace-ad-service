@@ -2,6 +2,7 @@ from src.application.exceptions import AdNotFoundError, ForbiddenError
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.usecases import UpdateAdPort
 from src.domain.entities import Ad, AdStatus
+from src.tracing import new_trace_id
 
 
 class UpdateAd(UpdateAdPort):
@@ -17,7 +18,9 @@ class UpdateAd(UpdateAdPort):
         price: int | None,
         category: str | None,
         city: str | None,
+        trace_id: str | None = None,
     ) -> Ad:
+        resolved_trace_id = trace_id or new_trace_id()
         async with self._uow as uow:
             ad = await uow.ads.get_by_id(ad_id=ad_id)
             if not ad or ad.status == AdStatus.ARCHIVED:
@@ -32,6 +35,10 @@ class UpdateAd(UpdateAdPort):
                 city=city or ad.city,
             )
             await uow.ads.save(ad=ad)
-            await uow.outbox.add(event_type="ad.updated", payload={"ad_id": ad.id})
+            await uow.outbox.add(
+                event_type="ad.updated",
+                payload={"ad_id": ad.id},
+                trace_id=resolved_trace_id,
+            )
             await uow.commit()
         return ad

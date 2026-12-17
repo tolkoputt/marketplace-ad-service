@@ -7,6 +7,7 @@ from src.presentation.api.dependencies import (
     DeleteAdDep,
     GetAdDep,
     ListAdsDep,
+    TraceIdDep,
     UpdateAdDep,
 )
 from src.presentation.api.schemas import (
@@ -23,6 +24,7 @@ router = APIRouter(prefix="/ads", tags=["ads"])
 @router.get("")
 async def list_ads(
     usecase: ListAdsDep,
+    trace_id: TraceIdDep,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> AdListResponse:
@@ -30,6 +32,7 @@ async def list_ads(
         user_id=None,
         limit=limit,
         offset=offset,
+        trace_id=trace_id,
     )
     return AdListResponse(
         items=[AdResponse.from_view(v) for v in views],
@@ -43,6 +46,7 @@ async def list_ads(
 async def list_my_ads(
     usecase: ListAdsDep,
     current_user_id: CurrentUserIdDep,
+    trace_id: TraceIdDep,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
 ) -> MyAdsResponse:
@@ -50,6 +54,7 @@ async def list_my_ads(
         user_id=current_user_id,
         limit=limit,
         offset=offset,
+        trace_id=trace_id,
     )
     return MyAdsResponse(
         items=[AdResponse.from_view(v) for v in views],
@@ -60,10 +65,11 @@ async def list_my_ads(
 @router.get("/{ad_id}")
 async def get_ad(
     ad_id: int,
+    trace_id: TraceIdDep,
     usecase: GetAdDep,
 ) -> AdResponse:
     try:
-        view = await usecase.execute(ad_id)
+        view = await usecase.execute(ad_id, trace_id=trace_id)
     except AdNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -76,6 +82,7 @@ async def get_ad(
 async def create_ad(
     body: CreateAdRequest,
     current_user_id: CurrentUserIdDep,
+    trace_id: TraceIdDep,
     usecase: CreateAdDep,
 ) -> AdResponse:
     ad = await usecase.execute(
@@ -85,6 +92,7 @@ async def create_ad(
         price=body.price,
         category=body.category,
         city=body.city,
+        trace_id=trace_id,
     )
     return AdResponse.from_entity(ad)
 
@@ -94,6 +102,7 @@ async def update_ad(
     ad_id: int,
     body: UpdateAdRequest,
     current_user_id: CurrentUserIdDep,
+    trace_id: TraceIdDep,
     usecase: UpdateAdDep,
 ) -> AdResponse:
     try:
@@ -105,6 +114,7 @@ async def update_ad(
             price=body.price,
             category=body.category,
             city=body.city,
+            trace_id=trace_id,
         )
     except AdNotFoundError:
         raise HTTPException(
@@ -123,10 +133,15 @@ async def update_ad(
 async def delete_ad(
     ad_id: int,
     current_user_id: CurrentUserIdDep,
+    trace_id: TraceIdDep,
     usecase: DeleteAdDep,
 ) -> Response:
     try:
-        await usecase.execute(ad_id=ad_id, user_id=current_user_id)
+        await usecase.execute(
+            ad_id=ad_id,
+            user_id=current_user_id,
+            trace_id=trace_id,
+        )
     except AdNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -13,4 +13,5 @@ class UserProfileService(ABC):
     async def user(
         self,
         user_id: int,
+        trace_id: str,
     ) -> UserInfo | None: ...

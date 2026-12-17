@@ -20,6 +20,7 @@ class CreateAdPort(ABC):
         price: int,
         category: str,
         city: str,
+        trace_id: str | None = None,
     ) -> Ad: ...
 
 
@@ -34,6 +35,7 @@ class UpdateAdPort(ABC):
         price: int | None,
         category: str | None,
         city: str | None,
+        trace_id: str | None = None,
     ) -> Ad: ...
 
 
@@ -43,6 +45,7 @@ class DeleteAdPort(ABC):
         self,
         ad_id: int,
         user_id: int,
+        trace_id: str | None = None,
     ) -> None: ...
 
 
@@ -51,6 +54,7 @@ class GetAdPort(ABC):
     async def execute(
         self,
         ad_id: int,
+        trace_id: str | None = None,
     ) -> AdView: ...
 
 
@@ -69,4 +73,5 @@ class ListAdsPort(ABC):
         user_id: int | None,
         limit: int,
         offset: int,
+        trace_id: str | None = None,
     ) -> tuple[list[AdView], int]: ...

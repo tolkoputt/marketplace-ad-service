@@ -8,6 +8,7 @@ class OutboxMessage:
     id: int
     event_type: str
     payload: dict[str, Any]
+    trace_id: str | None = None
 
 
 class OutboxRepository(ABC):
@@ -16,6 +17,7 @@ class OutboxRepository(ABC):
         self,
         event_type: str,
         payload: dict[str, Any],
+        trace_id: str,
     ) -> None: ...
 
     @abstractmethod
@@ -28,4 +30,11 @@ class OutboxRepository(ABC):
     async def mark_published(
         self,
         ids: list[int],
+    ) -> None: ...
+
+    @abstractmethod
+    async def set_trace_id(
+        self,
+        message_id: int,
+        trace_id: str,
     ) -> None: ...

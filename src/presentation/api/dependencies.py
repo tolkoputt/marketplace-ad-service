@@ -1,7 +1,7 @@
 from typing import Annotated
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -81,9 +81,14 @@ def get_current_user_id(
     return payload["user_id"]
 
 
+def get_request_trace_id(request: Request) -> str:
+    return request.state.trace_id
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 UowDep = Annotated[UnitOfWork, Depends(get_uow)]
 CurrentUserIdDep = Annotated[int, Depends(get_current_user_id)]
+TraceIdDep = Annotated[str, Depends(get_request_trace_id)]
 UserProfileServiceDep = Annotated[UserProfileService, Depends(get_user_profile_service)]
 
 

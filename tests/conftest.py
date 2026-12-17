@@ -68,11 +68,22 @@ class FakeAdRepository(AdRepository):
 class FakeOutboxRepository(OutboxRepository):
     def __init__(self) -> None:
         self.messages: list[OutboxMessage] = []
+        self.published: list[OutboxMessage] = []
         self._next_id = 1
 
-    async def add(self, event_type: str, payload: dict[str, Any]) -> None:
+    async def add(
+        self,
+        event_type: str,
+        payload: dict[str, Any],
+        trace_id: str | None = None,
+    ) -> None:
         self.messages.append(
-            OutboxMessage(id=self._next_id, event_type=event_type, payload=payload)
+            OutboxMessage(
+                id=self._next_id,
+                event_type=event_type,
+                payload=payload,
+                trace_id=trace_id,
+            )
         )
         self._next_id += 1
 
@@ -80,24 +91,34 @@ class FakeOutboxRepository(OutboxRepository):
         return self.messages[:limit]
 
     async def mark_published(self, ids: list[int]) -> None:
+        self.published.extend(m for m in self.messages if m.id in ids)
         self.messages = [m for m in self.messages if m.id not in ids]
+
+    async def set_trace_id(self, message_id: int, trace_id: str) -> None:
+        for message in self.messages:
+            if message.id == message_id:
+                message.trace_id = trace_id
 
 
 class FakeMessageBroker(MessageBroker):
     def __init__(self) -> None:
         self.sent: list[dict[str, Any]] = []
+        self.trace_ids: list[str] = []
 
-    async def send(self, payload: dict[str, Any]) -> None:
+    async def send(self, payload: dict[str, Any], trace_id: str) -> None:
         self.sent.append(payload)
+        self.trace_ids.append(trace_id)
 
 
 class FakeUserProfileService(UserProfileService):
     def __init__(self, names: dict[int, str] | None = None) -> None:
         self.names: dict[int, str] = names or {}
         self.calls: list[int] = []
+        self.trace_ids: list[str] = []
 
-    async def user(self, user_id: int) -> UserInfo | None:
+    async def user(self, user_id: int, trace_id: str) -> UserInfo | None:
         self.calls.append(user_id)
+        self.trace_ids.append(trace_id)
         name = self.names.get(user_id)
         if name is None:
             return None

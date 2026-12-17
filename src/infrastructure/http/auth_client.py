@@ -4,6 +4,7 @@ import urllib.parse
 import httpx
 
 from src.application.ports.user_profile import UserInfo, UserProfileService
+from src.tracing import TRACE_HEADER
 
 logger = logging.getLogger(__name__)
 
@@ -13,10 +14,13 @@ class AuthServiceUserProfileService(UserProfileService):
         self._client = client
         self._base_url = base_url
 
-    async def user(self, user_id: int) -> UserInfo | None:
+    async def user(self, user_id: int, trace_id: str) -> UserInfo | None:
         url = urllib.parse.urljoin(self._base_url, f"internal/users/{user_id}")
         try:
-            resp = await self._client.get(url)
+            resp = await self._client.get(
+                url,
+                headers={TRACE_HEADER: trace_id},
+            )
         except httpx.HTTPError as exc:
             logger.warning("failed to fetch user %s: %s", user_id, exc)
             return None
