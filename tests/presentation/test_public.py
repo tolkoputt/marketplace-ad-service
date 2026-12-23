@@ -199,3 +199,41 @@ async def test_invalid_token_rejected(client: AsyncClient) -> None:
         },
     )
     assert resp.status_code == 401
+
+
+async def test_my_ads_shows_blocked_with_reason(
+    client: AsyncClient, auth_headers: dict[str, str]
+) -> None:
+    created = await _create_ad(client, auth_headers)
+    reason = "Объявление заблокировано: признаки спама или повторяющихся сообщений."
+    resp = await client.post(
+        f"/internal/ads/{created['id']}/block",
+        json={"reason": reason},
+    )
+    assert resp.status_code == 200
+
+    my = await client.get("/ads/my", headers=auth_headers)
+    assert my.status_code == 200
+    data = my.json()
+    assert data["total"] == 1
+    item = data["items"][0]
+    assert item["status"] == "blocked"
+    assert item["reason"] == reason
+
+
+async def test_update_blocked_ad_returns_conflict(
+    client: AsyncClient, auth_headers: dict[str, str]
+) -> None:
+    created = await _create_ad(client, auth_headers)
+    await client.post(
+        f"/internal/ads/{created['id']}/block",
+        json={"reason": "reason"},
+    )
+
+    resp = await client.put(
+        f"/ads/{created['id']}",
+        headers=auth_headers,
+        json={"price": 1},
+    )
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "Ad is blocked"

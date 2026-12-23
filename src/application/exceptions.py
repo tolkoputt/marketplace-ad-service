@@ -4,3 +4,11 @@ class AdNotFoundError(Exception):
 
 class ForbiddenError(Exception):
     pass
+
+
+class AdBlockedError(Exception):
+    pass
+
+
+class AdNotBlockableError(Exception):
+    pass

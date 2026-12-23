@@ -1,7 +1,8 @@
-from src.application.exceptions import AdNotFoundError, ForbiddenError
+from src.application.exceptions import AdBlockedError, AdNotFoundError, ForbiddenError
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.usecases import UpdateAdPort
 from src.domain.entities import Ad, AdStatus
+from src.domain.exceptions import AdBlockedError as DomainAdBlockedError
 from src.tracing import new_trace_id
 
 
@@ -27,13 +28,18 @@ class UpdateAd(UpdateAdPort):
                 raise AdNotFoundError
             if ad.user_id != user_id:
                 raise ForbiddenError
-            ad.edit(
-                title=title or ad.title,
-                description=description or ad.description,
-                price=price or ad.price,
-                category=category or ad.category,
-                city=city or ad.city,
-            )
+            if ad.status == AdStatus.BLOCKED:
+                raise AdBlockedError
+            try:
+                ad.edit(
+                    title=title or ad.title,
+                    description=description or ad.description,
+                    price=price or ad.price,
+                    category=category or ad.category,
+                    city=city or ad.city,
+                )
+            except DomainAdBlockedError as exc:
+                raise AdBlockedError from exc
             await uow.ads.save(ad=ad)
             await uow.outbox.add(
                 event_type="ad.updated",

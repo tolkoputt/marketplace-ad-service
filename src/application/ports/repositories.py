@@ -28,6 +28,7 @@ class AdRepository(ABC):
         user_id: int | None,
         limit: int,
         offset: int,
+        include_blocked: bool = False,
     ) -> tuple[List[Ad], int]: ...
 
     @abstractmethod

@@ -3,7 +3,12 @@ from datetime import UTC, datetime
 import pytest
 
 from src.domain.entities import Ad, AdStatus
-from src.domain.exceptions import AdAlreadyArchivedError, InvalidAdError
+from src.domain.exceptions import (
+    AdAlreadyArchivedError,
+    AdBlockedError,
+    AdNotBlockableError,
+    InvalidAdError,
+)
 
 
 def _make_ad(**overrides) -> Ad:
@@ -86,3 +91,46 @@ def test_archive_already_archived_raises() -> None:
     ad = _make_ad(status=AdStatus.ARCHIVED)
     with pytest.raises(AdAlreadyArchivedError):
         ad.archive()
+
+
+def test_block_sets_status_and_reason() -> None:
+    ad = _make_ad()
+
+    ad.block("Объявление заблокировано: обнаружены признаки мошенничества.")
+
+    assert ad.status == AdStatus.BLOCKED
+    assert ad.reason == "Объявление заблокировано: обнаружены признаки мошенничества."
+
+
+def test_block_is_idempotent_for_blocked_ad() -> None:
+    ad = _make_ad()
+    ad.block("reason-1")
+
+    ad.block("reason-2")
+
+    assert ad.status == AdStatus.BLOCKED
+    assert ad.reason == "reason-1"
+
+
+def test_block_rejects_empty_reason() -> None:
+    ad = _make_ad()
+    with pytest.raises(InvalidAdError):
+        ad.block("   ")
+
+
+def test_block_rejects_archived_ad() -> None:
+    ad = _make_ad(status=AdStatus.ARCHIVED)
+    with pytest.raises(AdNotBlockableError):
+        ad.block("reason")
+
+
+def test_edit_on_blocked_raises() -> None:
+    ad = _make_ad(status=AdStatus.BLOCKED, reason="reason")
+    with pytest.raises(AdBlockedError):
+        ad.edit(
+            title="t",
+            description="d",
+            price=100,
+            category="c",
+            city="x",
+        )

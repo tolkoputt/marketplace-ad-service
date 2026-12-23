@@ -74,4 +74,15 @@ class ListAdsPort(ABC):
         limit: int,
         offset: int,
         trace_id: str | None = None,
+        include_blocked: bool = False,
     ) -> tuple[list[AdView], int]: ...
+
+
+class BlockAdPort(ABC):
+    @abstractmethod
+    async def execute(
+        self,
+        ad_id: int,
+        reason: str,
+        trace_id: str | None = None,
+    ) -> Ad: ...

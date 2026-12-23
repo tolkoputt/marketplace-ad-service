@@ -22,6 +22,10 @@ class UpdateAdRequest(BaseModel):
     city: str | None = Field(default=None, min_length=1, max_length=100)
 
 
+class BlockAdRequest(BaseModel):
+    reason: str = Field(min_length=1, max_length=1000)
+
+
 class AdResponse(BaseModel):
     id: int
     user_id: int
@@ -32,6 +36,7 @@ class AdResponse(BaseModel):
     category: str
     city: str
     status: AdStatus
+    reason: str | None = None
     views: int
     created_at: datetime
     updated_at: datetime
@@ -48,6 +53,7 @@ class AdResponse(BaseModel):
             category=ad.category,
             city=ad.city,
             status=ad.status,
+            reason=ad.reason,
             views=ad.views,
             created_at=ad.created_at,
             updated_at=ad.updated_at,

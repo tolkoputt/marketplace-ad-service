@@ -2,12 +2,18 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from src.domain.exceptions import AdAlreadyArchivedError, InvalidAdError
+from src.domain.exceptions import (
+    AdAlreadyArchivedError,
+    AdBlockedError,
+    AdNotBlockableError,
+    InvalidAdError,
+)
 
 
 class AdStatus(StrEnum):
     ACTIVE = "active"
     ARCHIVED = "archived"
+    BLOCKED = "blocked"
 
 
 @dataclass
@@ -23,6 +29,7 @@ class Ad:
     views: int
     created_at: datetime
     updated_at: datetime
+    reason: str | None = None
 
     def __post_init__(self) -> None:
         _validate_fields(
@@ -43,6 +50,8 @@ class Ad:
     ) -> None:
         if self.status == AdStatus.ARCHIVED:
             raise AdAlreadyArchivedError
+        if self.status == AdStatus.BLOCKED:
+            raise AdBlockedError
         _validate_fields(
             title=title,
             description=description,
@@ -61,6 +70,17 @@ class Ad:
         if self.status == AdStatus.ARCHIVED:
             raise AdAlreadyArchivedError
         self.status = AdStatus.ARCHIVED
+        self.updated_at = datetime.now(UTC)
+
+    def block(self, reason: str) -> None:
+        if self.status == AdStatus.ARCHIVED:
+            raise AdNotBlockableError
+        if self.status == AdStatus.BLOCKED:
+            return
+        if not reason.strip():
+            raise InvalidAdError("reason must not be empty")
+        self.status = AdStatus.BLOCKED
+        self.reason = reason
         self.updated_at = datetime.now(UTC)
 
 

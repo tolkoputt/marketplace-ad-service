@@ -52,8 +52,12 @@ class FakeAdRepository(AdRepository):
         user_id: int | None,
         limit: int,
         offset: int,
+        include_blocked: bool = False,
     ) -> tuple[List[Ad], int]:
-        filtered = [ad for ad in self._ads.values() if ad.status == AdStatus.ACTIVE]
+        allowed = {AdStatus.ACTIVE}
+        if include_blocked:
+            allowed.add(AdStatus.BLOCKED)
+        filtered = [ad for ad in self._ads.values() if ad.status in allowed]
         if user_id is not None:
             filtered = [ad for ad in filtered if ad.user_id == user_id]
 

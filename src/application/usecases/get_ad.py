@@ -19,7 +19,7 @@ class GetAd(GetAdPort):
         resolved_trace_id = trace_id or new_trace_id()
         async with self._uow:
             ad = await self._uow.ads.get_by_id(ad_id)
-            if ad is None or ad.status == AdStatus.ARCHIVED:
+            if ad is None or ad.status != AdStatus.ACTIVE:
                 raise AdNotFoundError
         user = await self._user_profile.user(
             ad.user_id,

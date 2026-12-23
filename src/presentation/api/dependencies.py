@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.application.ports.uow import UnitOfWork
 from src.application.ports.usecases import (
+    BlockAdPort,
     CreateAdPort,
     DeleteAdPort,
     GetAdInternalPort,
@@ -15,6 +16,7 @@ from src.application.ports.usecases import (
     UpdateAdPort,
 )
 from src.application.ports.user_profile import UserProfileService
+from src.application.usecases.block_ad import BlockAd
 from src.application.usecases.create_ad import CreateAd
 from src.application.usecases.delete_ad import DeleteAd
 from src.application.usecases.get_ad import GetAd
@@ -130,9 +132,16 @@ def get_list_ads(
     return ListAds(uow, user_profile)
 
 
+def get_block_ad(
+    uow: UowDep,
+) -> BlockAdPort:
+    return BlockAd(uow)
+
+
 CreateAdDep = Annotated[CreateAdPort, Depends(get_create_ad)]
 UpdateAdDep = Annotated[UpdateAdPort, Depends(get_update_ad)]
 DeleteAdDep = Annotated[DeleteAdPort, Depends(get_delete_ad)]
 GetAdDep = Annotated[GetAdPort, Depends(get_get_ad)]
 GetAdInternalDep = Annotated[GetAdInternalPort, Depends(get_get_ad_internal)]
 ListAdsDep = Annotated[ListAdsPort, Depends(get_list_ads)]
+BlockAdDep = Annotated[BlockAdPort, Depends(get_block_ad)]

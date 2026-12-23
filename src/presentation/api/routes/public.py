@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from src.application.exceptions import AdNotFoundError, ForbiddenError
+from src.application.exceptions import AdBlockedError, AdNotFoundError, ForbiddenError
 from src.presentation.api.dependencies import (
     CreateAdDep,
     CurrentUserIdDep,
@@ -55,6 +55,7 @@ async def list_my_ads(
         limit=limit,
         offset=offset,
         trace_id=trace_id,
+        include_blocked=True,
     )
     return MyAdsResponse(
         items=[AdResponse.from_view(v) for v in views],
@@ -120,6 +121,11 @@ async def update_ad(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Ad not found",
+        )
+    except AdBlockedError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Ad is blocked",
         )
     except ForbiddenError:
         raise HTTPException(

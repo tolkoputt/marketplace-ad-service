@@ -17,6 +17,7 @@ class ListAds(ListAdsPort):
         limit: int,
         offset: int,
         trace_id: str | None = None,
+        include_blocked: bool = False,
     ) -> tuple[list[AdView], int]:
         resolved_trace_id = trace_id or new_trace_id()
         async with self._uow:
@@ -24,6 +25,7 @@ class ListAds(ListAdsPort):
                 user_id=user_id,
                 limit=limit,
                 offset=offset,
+                include_blocked=include_blocked,
             )
 
         unique_ids = list({ad.user_id for ad in ads})

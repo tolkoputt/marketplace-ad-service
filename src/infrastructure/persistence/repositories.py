@@ -50,12 +50,16 @@ class SQLAlchemyAdRepository(AdRepository):
         user_id: int | None,
         limit: int,
         offset: int,
+        include_blocked: bool = False,
     ) -> tuple[List[Ad], int]:
-        query = select(AdModel).where(AdModel.status == AdStatus.ACTIVE.value)
+        statuses = [AdStatus.ACTIVE.value]
+        if include_blocked:
+            statuses.append(AdStatus.BLOCKED.value)
+        query = select(AdModel).where(AdModel.status.in_(statuses))
         count_query = (
             select(func.count())
             .select_from(AdModel)
-            .where(AdModel.status == AdStatus.ACTIVE.value)
+            .where(AdModel.status.in_(statuses))
         )
 
         if user_id is not None:
@@ -85,6 +89,7 @@ class SQLAlchemyAdRepository(AdRepository):
                 category=ad.category,
                 city=ad.city,
                 status=ad.status,
+                reason=ad.reason,
                 views=ad.views,
                 created_at=ad.created_at,
                 updated_at=ad.updated_at,
@@ -102,6 +107,7 @@ def _to_entity(model: AdModel) -> Ad:
         category=model.category,
         city=model.city,
         status=AdStatus(model.status),
+        reason=model.reason,
         views=model.views,
         created_at=model.created_at,
         updated_at=model.updated_at,

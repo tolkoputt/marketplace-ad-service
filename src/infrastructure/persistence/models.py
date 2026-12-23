@@ -29,6 +29,7 @@ class AdModel(Base):
     category: Mapped[str] = mapped_column(String(100))
     city: Mapped[str] = mapped_column(String(100))
     status: Mapped[str] = mapped_column(String(32), default=AdStatus.ACTIVE.value)
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     views: Mapped[int] = mapped_column(default=0)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
